@@ -22,3 +22,4 @@ indica/git_version
 *.lprof
 *.sh
 .ropeproject/
+.venv
