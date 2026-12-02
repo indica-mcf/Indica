@@ -64,7 +64,7 @@ def centrifugal_asymmetry_2d_map(
         _asymmetry_parameter = asymmetry_parameter
 
     rho_2d = equilibrium.rhop.interp(t=t)
-    R_0 = equilibrium.rmjo.interp(t=t).interp(rhop=rho_2d).drop_vars("rhop")
+    R_0 = equilibrium.R_outboard.interp(t=t).interp(rhop=rho_2d).drop_vars("rhop")
 
     _profile_2d = _profile_to_map.interp(rhop=rho_2d).drop_vars("rhop")
     profile_2d = _profile_2d * np.exp(

@@ -30,7 +30,8 @@ from indica.workflows.bda.optimisers import EmceeSettings
 from indica.workflows.bda.priors import PriorManager
 
 ERROR_FUNCTIONS = {
-    "efit.wp": lambda x: x * 0.10,
+    "efit.energy_mhd": lambda x: x * 0.10,
+    "gsfit.energy_mhd": lambda x: x * 0.10,
     "xrcs.spectra_raw": lambda x: x * 0.05
     + 0.01 * x.max(dim="wavelength")
     + (
@@ -50,6 +51,7 @@ INSTRUMENT_MAPPING: dict = {
     "cxff_tws_b": ChargeExchangeSpectrometer,
     "smmh1": Interferometer,
     "efit": EquilibriumReconstruction,
+    "gsfit": EquilibriumReconstruction,
     "ts": ThomsonScattering,
 }
 

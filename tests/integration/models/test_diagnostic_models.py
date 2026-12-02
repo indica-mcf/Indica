@@ -35,7 +35,7 @@ class TestModels:
         _model = model(instrument, *args, **kwargs)
         if instrument in self.transforms.keys():
             transform = self.transforms[instrument]
-            if hasattr(transform, "set_equilibrium") and instrument != "efit":
+            if hasattr(transform, "set_equilibrium") and instrument != "gsfit":
                 transform.set_equilibrium(self.equilibrium)
             _model.set_transform(transform)
         _model.set_plasma(self.plasma)
@@ -54,7 +54,7 @@ class TestModels:
         self.run_model("cxff_pi", ChargeExchangeSpectrometer)
 
     def test_equilibrium(self):
-        self.run_model("efit", EquilibriumReconstruction)
+        self.run_model("gsfit", EquilibriumReconstruction)
 
     def test_bolometer(self):
 
