@@ -89,8 +89,8 @@ class InvertPoloidalAsymmetry:
             Line of sight transform for the forward model (must already have
             assigned equilibrium)
         valid_channels
-            Boolean list telling the code which channels should be used (1) 
-            for the inference and which should be discarded (0) 
+            Boolean list telling the code which channels should be used (1)
+            for the inference and which should be discarded (0)
         knots
             The spline knots to use when fitting the emissivity data.
         """
@@ -101,7 +101,7 @@ class InvertPoloidalAsymmetry:
         xknots, xspl = self.xknots, self.xspl
         equilibrium = los_transform.equilibrium
         bc_profile, bc_asymmetry = self.bc_profile, self.bc_asymmetry
-        
+
         assert len(valid_channels) == len(los_integral.channel)
         use_channels = np.where(valid_channels)[0]
 
