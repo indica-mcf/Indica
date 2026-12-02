@@ -297,7 +297,7 @@ READER_QUANTITIES: Dict[str, Dict[str, Tuple[str, list]]] = {
         "Ip": ("plasma_current", ["t"]),
         "energy_mhd": ("equilibrium_stored_energy", ["t"]),
         "R_boundary": ("R_boundary", ["t", "index"]),
-        "R_boundary": ("z_boundary", ["t", "index"]),
+        "z_boundary": ("z_boundary", ["t", "index"]),
         "f": ("equilibrium_f", ["t", "psi_norm"]),
         "phi": ("toroidal_flux", ["t", "psi_norm"]),
         "R_inboard": ("R_hfs", ["t", "psi_norm"]),
