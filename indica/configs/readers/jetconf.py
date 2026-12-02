@@ -51,7 +51,7 @@ class JETConf(MachineConf):
                 "z": "psiz",
                 "R_geo": "rgeo",
                 "R_mag": "rmag",
-                "Z_mag": "zmag",
+                "z_mag": "zmag",
                 "psi_axis": "faxs",
                 "psi_boundary": "fbnd",
                 "energy_mhd": "wp",
