@@ -72,6 +72,7 @@ class InvertPoloidalAsymmetry:
         self,
         los_integral: DataArray,
         los_transform: LineOfSightTransform,
+        valid_channels: list = None,
         t: LabeledArray = None,
         debug: bool = False,
     ):
@@ -87,6 +88,9 @@ class InvertPoloidalAsymmetry:
         los_transform
             Line of sight transform for the forward model (must already have
             assigned equilibrium)
+        valid_channels
+            Boolean list telling the code which channels should be used (1) 
+            for the inference and which should be discarded (0) 
         knots
             The spline knots to use when fitting the emissivity data.
         """
@@ -97,6 +101,9 @@ class InvertPoloidalAsymmetry:
         xknots, xspl = self.xknots, self.xspl
         equilibrium = los_transform.equilibrium
         bc_profile, bc_asymmetry = self.bc_profile, self.bc_asymmetry
+        
+        assert len(valid_channels) == len(los_integral.channel)
+        use_channels = np.where(valid_channels)[0]
 
         def evaluate(xknots, yconcat):
             """
@@ -145,7 +152,7 @@ class InvertPoloidalAsymmetry:
             """
             profile_2d, _, _ = evaluate(xknots, yknots_concat)
             _bckc = los_transform.integrate_on_los(profile_2d, t=t)
-            return (_data - _bckc) / _error
+            return (_data[use_channels] - _bckc[use_channels]) / _error[use_channels]
 
         if t is None:
             t = los_integral.t.values
