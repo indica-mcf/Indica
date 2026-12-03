@@ -74,9 +74,11 @@ class Equilibrium:
                 )
 
         # Calculate volume and area if ajac and vjac are given
-        if hasattr(self, "dvol_dpsi_n") and hasattr(self, "darea_dpsi_n"):
+        if not hasattr(self, "volume") and hasattr(self, "dvol_dpsi_n"):
             dpsin = self.psi_norm[1] - self.psi_norm[0]
             self.volume = (self.dvol_dpsi_n * dpsin).cumsum("rhop")
+        if not hasattr(self, "area") and hasattr(self, "darea_dpsi_n"):
+            dpsin = self.psi_norm[1] - self.psi_norm[0]
             self.area = (self.darea_dpsi_n * dpsin).cumsum("rhop")
 
         # Calculate upper and lower boundaries
