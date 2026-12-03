@@ -1,6 +1,7 @@
 from typing import Callable
 
 import numpy as np
+import pytest
 
 from indica.defaults.generate_defaults import default_atomic_data
 from indica.defaults.load_defaults import load_default_objects
@@ -15,6 +16,7 @@ from indica.models.passive_spectrometer import PassiveSpectrometer
 from indica.models.passive_spectrometer import read_adf15s
 
 
+@pytest.mark.network
 class TestModels:
     """Test that the model calls run without error"""
 
