@@ -496,10 +496,10 @@ class CoordinateTransform(ABC):
             if t is None:
                 t = np.float64(np.mean(self.equilibrium.rhop.t))
             equil_bounds, angles, rhop_equil = self.get_equilibrium_boundaries(t)
-            x_ax = self.equilibrium.rmag.sel(t=t, method="nearest").values * np.cos(
+            x_ax = self.equilibrium.R_mag.sel(t=t, method="nearest").values * np.cos(
                 angles
             )
-            y_ax = self.equilibrium.rmag.sel(t=t, method="nearest").values * np.sin(
+            y_ax = self.equilibrium.R_mag.sel(t=t, method="nearest").values * np.sin(
                 angles
             )
 

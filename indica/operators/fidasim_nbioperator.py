@@ -176,7 +176,7 @@ class NbiFidasim(NbiOperator):
         }
 
         # Add midplane profiles to plasma dictionary
-        zmag = xr.full_like(R, self.transform.equilibrium.zmag.interp(t=self.t).data)
+        zmag = xr.full_like(R, self.transform.equilibrium.z_mag.interp(t=self.t).data)
         rhop_midplane, _, _ = self.transform.equilibrium.flux_coords(R, zmag, t=self.t)
         profiles_midplane = {
             "ti": self.Ti.interp(rhop=rhop_midplane).data * 1.0e-03,

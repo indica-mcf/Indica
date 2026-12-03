@@ -50,6 +50,7 @@ class JETConf(MachineConf):
                 "R": "psir",
                 "z": "psiz",
                 "R_geo": "rgeo",
+                "z_geo": "zgeo",
                 "R_mag": "rmag",
                 "z_mag": "zmag",
                 "psi_axis": "faxs",
