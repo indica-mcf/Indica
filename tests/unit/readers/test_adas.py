@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import TextIO
 
 import numpy as np
+import pytest
 
 from indica.readers import ADASReader
 
@@ -31,6 +32,7 @@ class TestADF12:
         assert np.all(np.isclose(data.to_numpy() / ref["data"], 1.0))
 
 
+@pytest.mark.network
 class Testadf15:
     """Provides unit tests for the ADF15 reader"""
 
