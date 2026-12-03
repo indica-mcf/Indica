@@ -1,4 +1,5 @@
 import pytest
+
 import indica.examples as examples
 from indica.examples import __all__
 
