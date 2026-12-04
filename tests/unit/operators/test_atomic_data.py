@@ -85,6 +85,7 @@ def power_loss_init():
     )
 
 
+@pytest.mark.network
 class TestFractionalAbundance:
     def setup_class(self):
         (
@@ -279,6 +280,7 @@ class TestFractionalAbundance:
             assert np.abs(test_normalization - 1.0) <= 2e-2
 
 
+@pytest.mark.network
 class TestFractionalAbundanceAurora:
     """Test that the fractional abundance operator can be used in Aurora."""
 
@@ -374,6 +376,7 @@ class TestFractionalAbundanceAurora:
         assert np.any(fz_t != 0)
 
 
+@pytest.mark.network
 class TestPowerLoss:
     def setup_class(self):
         (

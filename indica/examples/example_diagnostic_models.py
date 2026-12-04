@@ -137,7 +137,7 @@ def example_equilibrium(
     plot=False,
 ):
     machine = "st40"
-    instrument = "efit"
+    instrument = "gsfit"
     _model = EquilibriumReconstruction
     return run_example_diagnostic_model(machine, instrument, _model, plot=plot)
 
@@ -156,7 +156,7 @@ def example_pinhole_camera_2d(
     data = solps.get()
 
     st40 = ST40Reader(pulse, 0, 10)
-    equilibrium_data = st40.get("", "efit", 0)
+    equilibrium_data = st40.get("", "gsfit", 0)
     equilibrium = Equilibrium(equilibrium_data)
 
     transforms = load_default_objects(machine, "geometry")
@@ -204,7 +204,7 @@ def example_lyman_alpha_2d(
     data = solps.get()
 
     st40 = ST40Reader(pulse, 0, 10)
-    equilibrium_data = st40.get("", "efit", 0)
+    equilibrium_data = st40.get("", "gsfit", 0)
     equilibrium = Equilibrium(equilibrium_data)
 
     transforms = load_default_objects(machine, "geometry")

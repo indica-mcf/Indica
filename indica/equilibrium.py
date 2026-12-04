@@ -45,14 +45,16 @@ class Equilibrium:
     ):
         self.f: DataArray
         self.psi: DataArray
-        self.xpsin: DataArray
+        self.psi_norm: DataArray
         self.psi_boundary: DataArray
         self.psi_axis: DataArray
-        self.ftor: DataArray
-        self.rbnd: DataArray
-        self.zbnd: DataArray
-        self.rmag: DataArray
-        self.zmag: DataArray
+        self.phi: DataArray
+        self.R_boundary: DataArray
+        self.z_boundary: DataArray
+        self.R_mag: DataArray
+        self.z_mag: DataArray
+        self.R_geo: DataArray
+        self.z_geo: DataArray
 
         self._data = equilibrium_data
         # Assign all equilibrium data as class attributes
@@ -60,32 +62,33 @@ class Equilibrium:
             setattr(self, k, v)
 
         # Substitute coordinates "psin" with "rhop"
-        self.rhop = np.sqrt(self.xpsin)
+        self.rhop = np.sqrt(self.psi_norm)
         for k, v in equilibrium_data.items():
-            if "xpsin" in v.dims:
+            if "psi_norm" in v.dims:
                 setattr(
                     self,
                     k,
-                    v.assign_coords(rhop=("xpsin", self.rhop.data))
-                    .swap_dims({"xpsin": "rhop"})
-                    .drop_vars("xpsin"),
+                    v.assign_coords(rhop=("psi_norm", self.rhop.data))
+                    .swap_dims({"psi_norm": "rhop"})
+                    .drop_vars("psi_norm"),
                 )
 
         # Calculate volume and area if ajac and vjac are given
-        dpsin = self.xpsin[1] - self.xpsin[0]
-        if not (hasattr(self, "volume")) and hasattr(self, "vjac"):
-            self.volume = (self.vjac * dpsin).cumsum("rhop")
-        if not (hasattr(self, "area")) and hasattr(self, "ajac"):
-            self.area = (self.ajac * dpsin).cumsum("rhop")
+        if not hasattr(self, "volume") and hasattr(self, "dvol_dpsi_n"):
+            dpsin = self.psi_norm[1] - self.psi_norm[0]
+            self.volume = (self.dvol_dpsi_n * dpsin).cumsum("rhop")
+        if not hasattr(self, "area") and hasattr(self, "darea_dpsi_n"):
+            dpsin = self.psi_norm[1] - self.psi_norm[0]
+            self.area = (self.darea_dpsi_n * dpsin).cumsum("rhop")
 
         # Calculate upper and lower boundaries
-        self.zx_up = self.zbnd.min("index")
-        self.zx_low = self.zbnd.max("index")
+        self.zx_up = self.z_boundary.min("index")
+        self.zx_low = self.z_boundary.max("index")
 
         # Calculate rho-toroidal and 2D rho matrix
         self.rhot = np.sqrt(
-            (self.ftor - self.ftor.sel(rhop=0.0))
-            / (self.ftor.sel(rhop=1.0) - self.ftor.sel(rhop=0.0))
+            (self.phi - self.phi.sel(rhop=0.0))
+            / (self.phi.sel(rhop=1.0) - self.phi.sel(rhop=0.0))
         )
         self.rhop = np.sqrt(
             (self.psi - self.psi_axis) / (self.psi_boundary - self.psi_axis)
@@ -112,15 +115,17 @@ class Equilibrium:
             z_range = slice(np.min(z_new), np.max(z_new))
             self.psi = self.psi.interp(R=R_new, z=z_new).sel(R=R_range, z=z_range)
             self.rhop = self.rhop.interp(R=R_new, z=z_new).sel(R=R_range, z=z_range)
-            self.rmag -= self.R_offset
-            self.zmag -= self.z_offset
-            self.rbnd -= self.R_offset
-            self.zbnd -= self.z_offset
+            self.R_mag -= self.R_offset
+            self.z_mag -= self.z_offset
+            self.R_geo -= self.R_offset
+            self.z_geo -= self.z_offset
+            self.R_boundary -= self.R_offset
+            self.z_boundary -= self.z_offset
             self.zx_low -= self.z_offset
-            if hasattr(self, "rmji"):
-                self.rmji -= self.R_offset
-            if hasattr(self, "rmjo"):
-                self.rmjo -= self.R_offset
+            if hasattr(self, "R_inboard"):
+                self.R_inboard -= self.R_offset
+            if hasattr(self, "R_outboard"):
+                self.R_outboard -= self.R_offset
 
         if np.any(np.isnan(self.rhop)):
             self.rhop = xr.where(self.rhop > 0, self.rhop, 0.0)
@@ -130,10 +135,10 @@ class Equilibrium:
         self.zmin = min(self.rhop.coords["z"])
         self.zmax = max(self.rhop.coords["z"])
         self.corner_angles = [
-            np.arctan2(self.zmin - self.zmag, self.Rmax - self.rmag) % (2 * np.pi),
-            np.arctan2(self.zmax - self.zmag, self.Rmax - self.rmag) % (2 * np.pi),
-            np.arctan2(self.zmax - self.zmag, self.Rmin - self.rmag) % (2 * np.pi),
-            np.arctan2(self.zmin - self.zmag, self.Rmin - self.rmag) % (2 * np.pi),
+            np.arctan2(self.zmin - self.z_mag, self.Rmax - self.R_mag) % (2 * np.pi),
+            np.arctan2(self.zmax - self.z_mag, self.Rmax - self.R_mag) % (2 * np.pi),
+            np.arctan2(self.zmax - self.z_mag, self.Rmin - self.R_mag) % (2 * np.pi),
+            np.arctan2(self.zmin - self.z_mag, self.Rmin - self.R_mag) % (2 * np.pi),
         ]
 
     def Bfield(
@@ -160,7 +165,7 @@ class Equilibrium:
 
         _psi = self.psi.interp(t=t, method="nearest", assume_sorted=True)
         _f = self.f.interp(t=t, method="nearest", assume_sorted=True)
-        _rmag = self.rmag.interp(t=t, method="nearest", assume_sorted=True)
+        _R_mag = self.R_mag.interp(t=t, method="nearest", assume_sorted=True)
         _rhop, _, _ = self.flux_coords(R, z, t)
 
         _R = deepcopy(R)
@@ -191,8 +196,8 @@ class Equilibrium:
         # and finally interpolate on desired R and z
         f = _f.interp(rhop=0).drop_vars("rhop")
         f.name = self.f.name
-        b_T_rmag = f / _rmag
-        _b_T = b_T_rmag * _rmag / self.rhop.R
+        b_T_R_mag = f / _R_mag
+        _b_T = b_T_R_mag * _R_mag / self.rhop.R
         b_T = _b_T.expand_dims(dim={"z": self.rhop.z}).interp(R=_R, z=_z)
         assign_datatype(b_T, "toroidal_magnetic_field")
 
@@ -290,13 +295,13 @@ class Equilibrium:
         kind - Type of flux coordinate: "toroidal", "poloidal"
         """
         if t is None:
-            rmjo = self.rmjo
-            t = self.rmjo.coords["t"]
+            R_outboard = self.R_outboard
+            t = self.R_outboard.coords["t"]
         else:
             check_time_present(t, self.t)
-            rmjo = self.rmjo.interp(t=t, method="nearest")
+            R_outboard = self.R_outboard.interp(t=t, method="nearest")
         rhop, _ = self.convert_flux_coords(rho, t, from_kind=kind, to_kind="poloidal")
-        R = rmjo.indica.interp2d(rhop=rhop, method="cubic")
+        R = R_outboard.indica.interp2d(rhop=rhop, method="cubic")
 
         return R, t
 
@@ -314,13 +319,13 @@ class Equilibrium:
         kind - Type of flux coordinate: "toroidal", "poloidal"
         """
         if t is None:
-            rmji = self.rmji
-            t = self.rmji.coords["t"]
+            R_inboard = self.R_inboard
+            t = self.R_inboard.coords["t"]
         else:
             check_time_present(t, self.t)
-            rmji = self.rmji.interp(t=t, method="nearest")
+            R_inboard = self.R_inboard.interp(t=t, method="nearest")
         rhop, _ = self.convert_flux_coords(rho, t, from_kind=kind, to_kind="poloidal")
-        R = rmji.indica.interp2d(rhop=rhop, method="cubic")
+        R = R_inboard.indica.interp2d(rhop=rhop, method="cubic")
 
         return R, t
 
@@ -347,14 +352,14 @@ class Equilibrium:
             corner_angles = [
                 angle.interp(t=t, method="nearest") for angle in self.corner_angles
             ]
-            R0 = self.rmag.interp(t=t, method="nearest")
-            z0 = self.zmag.interp(t=t, method="nearest")
+            R0 = self.R_mag.interp(t=t, method="nearest")
+            z0 = self.z_mag.interp(t=t, method="nearest")
             reference_rhos = self.rhop.interp(t=t, method="nearest")
             reference_rhos.name = self.rhop.name
         else:
             corner_angles = self.corner_angles
-            R0 = self.rmag
-            z0 = self.zmag
+            R0 = self.R_mag
+            z0 = self.z_mag
             reference_rhos = self.rhop
             t = self.rhop.coords["t"]
         minor_rad_max = apply_ufunc(
@@ -420,16 +425,16 @@ class Equilibrium:
 
         if t is None:
             rhop = self.rhop
-            R_ax = self.rmag
-            z_ax = self.zmag
+            R_ax = self.R_mag
+            z_ax = self.z_mag
             t = self.rhop.coords["t"]
             z_x_point_low = self.zx_low
             z_x_point_up = self.zx_up
         else:
             check_time_present(t, self.t)
             rhop = self.rhop.interp(t=t, method="nearest")
-            R_ax = self.rmag.interp(t=t, method="nearest")
-            z_ax = self.zmag.interp(t=t, method="nearest")
+            R_ax = self.R_mag.interp(t=t, method="nearest")
+            z_ax = self.z_mag.interp(t=t, method="nearest")
             z_x_point_low = self.zx_low.interp(t=t, method="nearest")
             z_x_point_up = self.zx_up.interp(t=t, method="nearest")
 
@@ -473,8 +478,8 @@ class Equilibrium:
         """
         rhop, _ = self.convert_flux_coords(rho, t, from_kind=kind, to_kind="poloidal")
         minor_rad, t = self.minor_radius(rhop, theta, t, kind)
-        R0 = self.rmag.interp(t=t, method="nearest")
-        z0 = self.zmag.interp(t=t, method="nearest")
+        R0 = self.R_mag.interp(t=t, method="nearest")
+        z0 = self.z_mag.interp(t=t, method="nearest")
         R = R0 + minor_rad * np.cos(theta)
         z = z0 + minor_rad * np.sin(theta)
         return R, z, t
@@ -587,11 +592,11 @@ class Equilibrium:
             zdim=self.zmax.values - self.zmin.values,
             zmid=self.zmin.values + (self.zmax.values - self.zmin.values) / 2,
             zmin=self.zmin.values,
-            rmagx=self.rmag[t_idx].values,
-            zmagx=self.zmag[t_idx].values,
+            rmagx=self.R_mag[t_idx].values,
+            zmagx=self.z_mag[t_idx].values,
             simagx=self.psi_axis[t_idx].values,
             sibdry=self.psi_boundary[t_idx].values,
-            cpasma=self.ipla[t_idx].values,
+            cpasma=self.Ip[t_idx].values,
             nx=self.psi.R.shape[0],
             ny=self.psi.z.shape[0],
             psi=self.psi[
@@ -599,10 +604,10 @@ class Equilibrium:
             ]
             .transpose("R", "z")
             .values,  # Must be shape (nr, nz) for freeqdsk
-            rbdry=self.rbnd[
+            rbdry=self.R_boundary[
                 t_idx,
             ].values,
-            zbdry=self.zbnd[
+            zbdry=self.z_boundary[
                 t_idx,
             ].values,
         )

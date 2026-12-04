@@ -130,17 +130,17 @@ def assign_modelling_to_plasma(plot: bool = False):
     )
     metis = reader.get("", "metis", "RUN01")
 
-    # Read EFIT equilibrium data (no METIS equilibrium data...)
+    # Read equilibrium data (no METIS equilibrium data...)
     # and assign to equilibrium class
     reader = ST40Reader(
         11890,
         0,
         10,
     )
-    efit = reader.get("", "efit")
-    equilibrium = Equilibrium(efit)
+    equil_data = reader.get("", "gsfit")
+    equilibrium = Equilibrium(equil_data)
 
-    # Interpolate METIS profiles on EFIT rhot
+    # Interpolate METIS profiles on rhot
     _rhot = equilibrium.rhot.interp(t=metis["te"].t)
     Te = metis["te"].interp(rhot=_rhot).drop_vars("rhot").sel(t=slice(0.03, 0.12))
     Ti = metis["ti"].interp(rhot=_rhot).drop_vars("rhot").sel(t=slice(0.03, 0.12))

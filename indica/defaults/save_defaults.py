@@ -19,7 +19,7 @@ def save_default_objects(
     tend: float = 0.1,
     dt: float = 0.01,
     dl: float = 0.005,
-    equilibrium_instrument: str = "efit",
+    equilibrium_instrument: str = "gsfit",
 ):
     """
     Write geometries for specified machine to file for future use as defaults
@@ -33,6 +33,7 @@ def save_default_objects(
     plasma_file = get_filename_default_objects(machine)["plasma"]
     equilibrium_file = get_filename_default_objects(machine)["equilibrium"]
     geometry_file = get_filename_default_objects(machine)["geometry"]
+
     # Diagnostic geometry transform objects
     transforms: dict = {}
     for instr in _conf.INSTRUMENT_METHODS.keys():
@@ -71,3 +72,5 @@ def save_default_objects(
 if __name__ == "__main__":
     # save_default_objects("st40", 11560)
     save_default_objects("st40", 12857)
+    # save_default_objects("st40", 14660)
+    # save_default_objects("st40", 13565)

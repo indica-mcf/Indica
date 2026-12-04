@@ -6,7 +6,7 @@ xrcs:
 cxff_pi: {}
 cxff_tws_c: {}
 cxff_tws_b: {}
-efit: {}
+gsfit: {}
 ts: {}
 smmh1: {}
 sxr_camera: {}

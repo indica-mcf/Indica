@@ -1,3 +1,5 @@
+import pytest
+
 from indica.defaults.generate_defaults import default_atomic_data
 from indica.defaults.load_defaults import load_default_objects
 from indica.models import ChargeExchangeSpectrometer
@@ -26,6 +28,7 @@ def initialise_model_reader(model_kwargs={"sxrc_xy1": {"power_loss": POWER_LOSS}
     return model_reader
 
 
+@pytest.mark.network
 class TestModelReader:
     def setup_class(self):
         return
