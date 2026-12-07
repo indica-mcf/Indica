@@ -147,27 +147,12 @@ class LineOfSightTransform(CoordinateTransform):
         self.n_channels = len(origin_x)
         self.x1: list = list(np.arange(0, self.n_channels))
 
-        # Spot info – accept scalar or per-channel array (one value per LOS).
-        # Scalars are broadcast to all channels; arrays must match n_channels.
-        def _broadcast_spot(val, n, name):
-            arr = np.atleast_1d(np.asarray(val, dtype=float))
-            if arr.size == 1:
-                return np.full(n, arr[0])
-            if arr.size != n:
-                raise ValueError(
-                    f"'{name}' must be a scalar or array of length {n}, got {arr.size}"
-                )
-            return arr.copy()
-
-        self.spot_width_arr   = _broadcast_spot(spot_width,   self.n_channels, "spot_width")
-        self.spot_height_arr  = _broadcast_spot(spot_height,  self.n_channels, "spot_height")
-        self.focal_length_arr = _broadcast_spot(focal_length, self.n_channels, "focal_length")
-        # Scalar aliases (channel 0) kept for backward compatibility with
-        # adaptive_beamlets / define_beamlets_* which read self.spot_width/height.
-        self.spot_width   = float(self.spot_width_arr[0])
-        self.spot_height  = float(self.spot_height_arr[0])
-        self.spot_shape   = spot_shape
-        self.focal_length = float(self.focal_length_arr[0])
+        # Spot info: scalar (all channels) or one value per channel, see the
+        # spot_width / spot_height / focal_length properties
+        self.spot_width = spot_width
+        self.spot_height = spot_height
+        self.spot_shape = spot_shape
+        self.focal_length = focal_length
         self.div_width = div_width
         self.div_height = div_height
         self.distribute_beamlets(n_beamlets, beamlets_method, debug=plot_beamlets)
@@ -274,6 +259,54 @@ class LineOfSightTransform(CoordinateTransform):
         return np.array([xr, yr])
 
     # Function for adaptive beamlets
+    # Spot size and focal length, scalar or one value per channel. Setting a scalar
+    # applies it to all channels (as before); the getters return channel 0, so code
+    # written for a single spot keeps working. The per-channel values are in
+    # spot_width_arr, spot_height_arr and focal_length_arr.
+    def _broadcast_channels(self, value, name):
+        arr = np.atleast_1d(np.asarray(value, dtype=float))
+        if arr.size == 1:
+            return np.full(self.n_channels, arr[0])
+        if arr.size != self.n_channels:
+            raise ValueError(
+                f"'{name}' must be a scalar or an array of length {self.n_channels}, "
+                f"got {arr.size}"
+            )
+        return arr.copy()
+
+    @property
+    def spot_width(self) -> float:
+        return float(self.spot_width_arr[0])
+
+    @spot_width.setter
+    def spot_width(self, value):
+        self.spot_width_arr = self._broadcast_channels(value, "spot_width")
+
+    @property
+    def spot_height(self) -> float:
+        return float(self.spot_height_arr[0])
+
+    @spot_height.setter
+    def spot_height(self, value):
+        self.spot_height_arr = self._broadcast_channels(value, "spot_height")
+
+    @property
+    def focal_length(self) -> float:
+        return float(self.focal_length_arr[0])
+
+    @focal_length.setter
+    def focal_length(self, value):
+        self.focal_length_arr = self._broadcast_channels(value, "focal_length")
+
+    def __setstate__(self, state):
+        # Objects pickled before per-channel spots stored scalar attributes
+        for name in ("spot_width", "spot_height", "focal_length"):
+            if name in state and f"{name}_arr" not in state:
+                state[f"{name}_arr"] = np.full(
+                    state["n_channels"], float(state.pop(name))
+                )
+        self.__dict__.update(state)
+
     def adaptive_beamlets(self, n_beamlets_x: int, n_beamlets_y: int, debug=False):
         # The size of each filament box
         delta = self.spot_width / float(n_beamlets_x)
@@ -390,24 +423,27 @@ class LineOfSightTransform(CoordinateTransform):
         self.beamlets_method = beamlets_method
         _n_beamlets_x = int(np.sqrt(n_beamlets))
         _n_beamlets_y = int(np.sqrt(n_beamlets))
+        # Beamlet positions as fractions of the spot size, in [-0.5, 0.5]: the same
+        # grid as define_beamlets_simple / define_beamlets_adaptive for a unit spot,
+        # rescaled to each channel's spot below (also valid for zero-sized spots).
         if beamlets_method == "adaptive":
-            w, v, n_beamlets_x, n_beamlets_y = self.define_beamlets_adaptive(
+            # Number of beamlets from the channel-0 aspect ratio
+            _, _, n_beamlets_x, n_beamlets_y = self.define_beamlets_adaptive(
                 _n_beamlets_x, _n_beamlets_y
             )
+            grid_w = np.linspace(-0.5, 0.5, n_beamlets_x * 2 + 1)[1::2]
+            grid_v = np.linspace(-0.5, 0.5, n_beamlets_y * 2 + 1)[1::2]
         elif beamlets_method == "simple":
-            w, v, n_beamlets_x, n_beamlets_y = self.define_beamlets_simple(
-                _n_beamlets_x, _n_beamlets_y
-            )
+            n_beamlets_x, n_beamlets_y = _n_beamlets_x, _n_beamlets_y
+            grid_w = np.linspace(-0.5, 0.5, n_beamlets_x)
+            grid_v = np.linspace(-0.5, 0.5, n_beamlets_y)
         else:
             raise ValueError(f"Invalid 'beamlets_method' option: {beamlets_method}")
-
-        # Normalise beamlet positions to fractional coordinates [-0.5, 0.5]
-        # relative to channel-0 spot size.  This lets each channel rescale
-        # to its own spot dimensions without recomputing the grid topology.
-        _sw0 = float(self.spot_width_arr[0])
-        _sh0 = float(self.spot_height_arr[0])
-        w_frac = w / _sw0
-        v_frac = v / _sh0
+        W, V = np.meshgrid(grid_w, grid_v)
+        w_frac = W.flatten()
+        v_frac = V.flatten()
+        _sw0 = self.spot_width
+        _sh0 = self.spot_height
 
         # Draw spot and filter beamlets
         n_beamlets = int(n_beamlets_x * n_beamlets_y)
