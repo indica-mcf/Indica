@@ -18,7 +18,8 @@ ADF15 = {
     # read the driving metastable (INDM) and format_pecs keeps only the first block per
     # (type, wavelength), so only the ground-metastable contribution would survive.
     # C I-III: vsu, the visible lines (pju holds only VUV lines < 230 nm for C I-III).
-    # C IV-V: pju (excit, recom, chexc). C VI: bnd, the only file with its visible lines.
+    # C IV-V: pju (excit, recom, chexc). C VI: bnd,
+    # the only file with its visible lines.
     "c": {
         "0": dict(file_type="vsu", year="96"),
         "1": dict(file_type="vsu", year="96"),

@@ -459,7 +459,7 @@ class LineOfSightTransform(CoordinateTransform):
             # Filter on normalised coords: (w_frac/0.5)^2 + (v_frac/0.5)^2 <= 1
             # Equivalent to filtering by the ch-0 ellipse; consistent across
             # channels when spot_width == spot_height (circular spot).
-            val_norm = w_frac ** 2 + v_frac ** 2
+            val_norm = w_frac**2 + v_frac**2
             inside = val_norm <= 0.25
             n_beamlets = int(np.sum(inside))
             w_frac = w_frac[inside]

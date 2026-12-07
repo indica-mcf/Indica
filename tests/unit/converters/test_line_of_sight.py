@@ -164,8 +164,12 @@ def _three_channel_los(**kwargs):
 class TestPerChannelSpot:
     def test_scalar_spot_applies_to_all_channels(self):
         los = _three_channel_los(
-            spot_width=0.01, spot_height=0.01, spot_shape="square",
-            focal_length=-0.5, beamlets_method="simple", n_beamlets=9,
+            spot_width=0.01,
+            spot_height=0.01,
+            spot_shape="square",
+            focal_length=-0.5,
+            beamlets_method="simple",
+            n_beamlets=9,
         )
         assert los.spot_width == 0.01
         np.testing.assert_allclose(los.spot_width_arr, 0.01)
@@ -173,37 +177,58 @@ class TestPerChannelSpot:
 
     def test_per_channel_spot_size(self):
         los = _three_channel_los(
-            spot_width=[0.01, 0.02, 0.04], spot_height=[0.01, 0.02, 0.04],
-            spot_shape="square", focal_length=[-0.5, -0.4, -0.3],
-            beamlets_method="simple", n_beamlets=9,
+            spot_width=[0.01, 0.02, 0.04],
+            spot_height=[0.01, 0.02, 0.04],
+            spot_shape="square",
+            focal_length=[-0.5, -0.4, -0.3],
+            beamlets_method="simple",
+            n_beamlets=9,
         )
         extent = np.ptp(los.beamlet_origin_z, axis=1)
         np.testing.assert_allclose(extent, [0.01, 0.02, 0.04])
 
     def test_wrong_number_of_values_raises(self):
         with pytest.raises(ValueError):
-            _three_channel_los(spot_width=[0.01, 0.02], spot_height=0.01,
-                               spot_shape="square", beamlets_method="simple",
-                               n_beamlets=9)
+            _three_channel_los(
+                spot_width=[0.01, 0.02],
+                spot_height=0.01,
+                spot_shape="square",
+                beamlets_method="simple",
+                n_beamlets=9,
+            )
 
     def test_zero_spot_with_several_beamlets_has_no_nan(self):
-        los = _three_channel_los(spot_width=0.0, spot_height=0.0,
-                                 spot_shape="square", beamlets_method="simple",
-                                 n_beamlets=9)
+        los = _three_channel_los(
+            spot_width=0.0,
+            spot_height=0.0,
+            spot_shape="square",
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
         assert np.isfinite(los.beamlet_origin_z).all()
         assert np.isfinite(los.beamlet_direction_x).all()
 
     def test_zero_first_channel_does_not_shrink_the_others(self):
-        los = _three_channel_los(spot_width=[0.0, 0.01, 0.01],
-                                 spot_height=[0.0, 0.01, 0.01],
-                                 spot_shape="square", beamlets_method="simple",
-                                 n_beamlets=9)
-        np.testing.assert_allclose(np.ptp(los.beamlet_origin_z, axis=1), [0, 0.01, 0.01])
+        los = _three_channel_los(
+            spot_width=[0.0, 0.01, 0.01],
+            spot_height=[0.0, 0.01, 0.01],
+            spot_shape="square",
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        np.testing.assert_allclose(
+            np.ptp(los.beamlet_origin_z, axis=1), [0, 0.01, 0.01]
+        )
 
     def test_setting_focal_length_moves_the_focus(self):
-        los = _three_channel_los(spot_width=0.01, spot_height=0.01,
-                                 spot_shape="square", focal_length=-0.5,
-                                 beamlets_method="simple", n_beamlets=9)
+        los = _three_channel_los(
+            spot_width=0.01,
+            spot_height=0.01,
+            spot_shape="square",
+            focal_length=-0.5,
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
         before = los.beamlet_direction_z.copy()
         los.focal_length = 0.03
         los.distribute_beamlets(9, "simple")
@@ -211,14 +236,20 @@ class TestPerChannelSpot:
         assert not np.allclose(before, los.beamlet_direction_z)
 
     def test_objects_pickled_with_scalar_spot(self):
-        los = _three_channel_los(spot_width=0.01, spot_height=0.01,
-                                 spot_shape="square", focal_length=-0.5,
-                                 beamlets_method="simple", n_beamlets=9)
+        los = _three_channel_los(
+            spot_width=0.01,
+            spot_height=0.01,
+            spot_shape="square",
+            focal_length=-0.5,
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
         state = los.__dict__.copy()
         for name in ("spot_width", "spot_height", "focal_length"):
             state[name] = float(state.pop(f"{name}_arr")[0])
         legacy = line_of_sight.LineOfSightTransform.__new__(
-            line_of_sight.LineOfSightTransform)
+            line_of_sight.LineOfSightTransform
+        )
         legacy.__setstate__(state)
         np.testing.assert_allclose(legacy.spot_width_arr, 0.01)
         legacy.distribute_beamlets(9, "simple")
