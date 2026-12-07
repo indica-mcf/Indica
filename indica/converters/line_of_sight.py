@@ -3,6 +3,7 @@
 from typing import Any
 from typing import cast
 from typing import Tuple
+from typing import Union
 
 import matplotlib.pylab as plt
 import numpy as np
@@ -118,10 +119,10 @@ class LineOfSightTransform(CoordinateTransform):
         passes: int = 1,
         beamlets_method: str = "simple",
         n_beamlets: int = 1,
-        spot_width: float = 0.0,
-        spot_height: float = 0.0,
+        spot_width: Union[float, OnlyArray] = 0.0,
+        spot_height: Union[float, OnlyArray] = 0.0,
         spot_shape: str = "square",
-        focal_length: float = -1000.0,
+        focal_length: Union[float, OnlyArray] = -1000.0,
         div_width: Any = None,
         div_height: Any = None,
         plot_beamlets: bool = False,
@@ -146,11 +147,27 @@ class LineOfSightTransform(CoordinateTransform):
         self.n_channels = len(origin_x)
         self.x1: list = list(np.arange(0, self.n_channels))
 
-        # Spot info
-        self.spot_width = spot_width
-        self.spot_height = spot_height
-        self.spot_shape = spot_shape
-        self.focal_length = focal_length
+        # Spot info – accept scalar or per-channel array (one value per LOS).
+        # Scalars are broadcast to all channels; arrays must match n_channels.
+        def _broadcast_spot(val, n, name):
+            arr = np.atleast_1d(np.asarray(val, dtype=float))
+            if arr.size == 1:
+                return np.full(n, arr[0])
+            if arr.size != n:
+                raise ValueError(
+                    f"'{name}' must be a scalar or array of length {n}, got {arr.size}"
+                )
+            return arr.copy()
+
+        self.spot_width_arr   = _broadcast_spot(spot_width,   self.n_channels, "spot_width")
+        self.spot_height_arr  = _broadcast_spot(spot_height,  self.n_channels, "spot_height")
+        self.focal_length_arr = _broadcast_spot(focal_length, self.n_channels, "focal_length")
+        # Scalar aliases (channel 0) kept for backward compatibility with
+        # adaptive_beamlets / define_beamlets_* which read self.spot_width/height.
+        self.spot_width   = float(self.spot_width_arr[0])
+        self.spot_height  = float(self.spot_height_arr[0])
+        self.spot_shape   = spot_shape
+        self.focal_length = float(self.focal_length_arr[0])
         self.div_width = div_width
         self.div_height = div_height
         self.distribute_beamlets(n_beamlets, beamlets_method, debug=plot_beamlets)
@@ -384,24 +401,33 @@ class LineOfSightTransform(CoordinateTransform):
         else:
             raise ValueError(f"Invalid 'beamlets_method' option: {beamlets_method}")
 
-        # Draw spot
+        # Normalise beamlet positions to fractional coordinates [-0.5, 0.5]
+        # relative to channel-0 spot size.  This lets each channel rescale
+        # to its own spot dimensions without recomputing the grid topology.
+        _sw0 = float(self.spot_width_arr[0])
+        _sh0 = float(self.spot_height_arr[0])
+        w_frac = w / _sw0
+        v_frac = v / _sh0
+
+        # Draw spot and filter beamlets
         n_beamlets = int(n_beamlets_x * n_beamlets_y)
         if self.spot_shape == "round":
-            # Draw ellipse
-            a = self.spot_width / 2
-            b = self.spot_height / 2
+            # Reference ellipse for channel 0 (used for debug visualisation)
+            a = _sw0 / 2
+            b = _sh0 / 2
             spot_w = np.linspace(-a, a, 500, dtype=float)
             spot_y = (b / a) * np.sqrt(a**2 - spot_w**2)
             spot_w = np.append(spot_w, np.flip(spot_w))
             spot_y = np.append(spot_y, np.flip(-spot_y))
 
-            # Find beamlets outside of the round shape
-            # and remove them
-            val = (w**2 / a**2) + (v**2 / b**2)
-            inside = val <= 1
+            # Filter on normalised coords: (w_frac/0.5)^2 + (v_frac/0.5)^2 <= 1
+            # Equivalent to filtering by the ch-0 ellipse; consistent across
+            # channels when spot_width == spot_height (circular spot).
+            val_norm = w_frac ** 2 + v_frac ** 2
+            inside = val_norm <= 0.25
             n_beamlets = int(np.sum(inside))
-            w = w[inside]
-            v = v[inside]
+            w_frac = w_frac[inside]
+            v_frac = v_frac[inside]
         elif self.spot_shape == "square":
             if self.spot_width != self.spot_height:
                 raise ValueError("spot_width does not equal spot_height")
@@ -448,12 +474,9 @@ class LineOfSightTransform(CoordinateTransform):
         if debug:
             plt.figure()
             plt.plot(spot_w, spot_y, "k")
-            plt.scatter(w, v, c="r")
+            plt.scatter(w_frac * _sw0, v_frac * _sh0, c="r")
             plt.axis("equal")
             plt.show()
-
-        # Find distance to virtual focus position
-        distance = self.focal_length
 
         # Beamlet array
         beamlets = list(np.arange(0, n_beamlets))
@@ -466,6 +489,11 @@ class LineOfSightTransform(CoordinateTransform):
         beamlet_direction_y = np.zeros((self.n_channels, n_beamlets))
         beamlet_direction_z = np.zeros((self.n_channels, n_beamlets))
         for i_los in self.x1:
+            # Per-channel spot size and focal length
+            w = w_frac * float(self.spot_width_arr[i_los])
+            v = v_frac * float(self.spot_height_arr[i_los])
+            distance = float(self.focal_length_arr[i_los])
+
             # Direction coordinates
             dir_x = self.direction_x[i_los]
             dir_y = self.direction_y[i_los]
@@ -608,7 +636,7 @@ class LineOfSightTransform(CoordinateTransform):
         self.beamlet_direction_x = beamlet_direction_x
         self.beamlet_direction_y = beamlet_direction_y
         self.beamlet_direction_z = beamlet_direction_z
-        self.weightings = np.ones_like(w)
+        self.weightings = np.ones(n_beamlets)
 
     # def set_weightings(
     #     self, weightings: LabeledArray,
