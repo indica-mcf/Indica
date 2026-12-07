@@ -114,10 +114,21 @@ class PassiveSpectrometer(AbstractDiagnostic):
         # fmt: off
         _Nimp = self.Nimp.sel(element=element, ).drop_vars("element")
         _Fz = self.Fz[element]
+
+        # ADF15 blocks are labelled by the charge z of the *emitting* ion.
+        # Excitation is driven by that ion, whereas recombination and charge
+        # exchange are driven by its parent, z+1. Shifting the coordinate down
+        # by one makes _Fz_parent[z] hold the z+1 fraction; the bare nucleus has
+        # no parent, hence fill_value=0.
+        _charges = _Fz.ion_charge.values
+        _Fz_parent = _Fz.assign_coords(ion_charge=_charges - 1).reindex(
+            ion_charge=_charges, fill_value=0.0,
+        )
+
         transition_matrix = xr.concat([
             self.Ne * _Nimp * _Fz,
-            self.Ne * _Nimp * _Fz,
-            self.Nn * _Nimp * _Fz,
+            self.Ne * _Nimp * _Fz_parent,
+            self.Nn * _Nimp * _Fz_parent,
         ], "type").assign_coords(
             type=["excit", "recom", "chexc", ])
         # fmt: on
