@@ -1,6 +1,5 @@
 ADF15 = {
-    # H: the Balmer file holds the Balmer series down to 368 nm (n = 3-17 -> 2)
-    "h": {str(charge): dict(file_type="balmer", year="12") for charge in range(0, 1)},
+    "h": {str(charge): dict(file_type="pju", year="12") for charge in range(0, 1)},
     "he": {
         # He I: unresolved (singlet and triplet metastables folded in)
         "0": dict(
@@ -101,7 +100,6 @@ ADF11: dict = {
         "prc": "89",
         "pls": "15",
         "prs": "15",
-        "qcd": "96",
     },
     "o": {
         "scd": "96",
