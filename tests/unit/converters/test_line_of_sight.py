@@ -1,6 +1,7 @@
 """Tests for line-of-sight coordinate transforms."""
 
 from copy import deepcopy
+import pickle
 
 import numpy as np
 import pytest
@@ -171,9 +172,8 @@ class TestPerChannelSpot:
             beamlets_method="simple",
             n_beamlets=9,
         )
-        assert los.spot_width == 0.01
-        np.testing.assert_allclose(los.spot_width_arr, 0.01)
-        np.testing.assert_allclose(los.focal_length_arr, -0.5)
+        np.testing.assert_allclose(los.spot_width, [0.01, 0.01, 0.01])
+        np.testing.assert_allclose(los.focal_length, [-0.5, -0.5, -0.5])
 
     def test_per_channel_spot_size(self):
         los = _three_channel_los(
@@ -220,20 +220,15 @@ class TestPerChannelSpot:
             np.ptp(los.beamlet_origin_z, axis=1), [0, 0.01, 0.01]
         )
 
-    def test_setting_focal_length_moves_the_focus(self):
-        los = _three_channel_los(
-            spot_width=0.01,
-            spot_height=0.01,
-            spot_shape="square",
-            focal_length=-0.5,
-            beamlets_method="simple",
-            n_beamlets=9,
-        )
-        before = los.beamlet_direction_z.copy()
-        los.focal_length = 0.03
-        los.distribute_beamlets(9, "simple")
-        np.testing.assert_allclose(los.focal_length_arr, 0.03)
-        assert not np.allclose(before, los.beamlet_direction_z)
+    def test_adaptive_with_different_aspect_ratios_raises(self):
+        with pytest.raises(ValueError):
+            _three_channel_los(
+                spot_width=[0.01, 0.02, 0.01],
+                spot_height=0.01,
+                spot_shape="rectangular",
+                beamlets_method="adaptive",
+                n_beamlets=9,
+            )
 
     def test_objects_pickled_with_scalar_spot(self):
         los = _three_channel_los(
@@ -244,13 +239,9 @@ class TestPerChannelSpot:
             beamlets_method="simple",
             n_beamlets=9,
         )
-        state = los.__dict__.copy()
+        legacy = pickle.loads(pickle.dumps(los))
+        # Transforms pickled before spots were per channel stored scalars
         for name in ("spot_width", "spot_height", "focal_length"):
-            state[name] = float(state.pop(f"{name}_arr")[0])
-        legacy = line_of_sight.LineOfSightTransform.__new__(
-            line_of_sight.LineOfSightTransform
-        )
-        legacy.__setstate__(state)
-        np.testing.assert_allclose(legacy.spot_width_arr, 0.01)
+            setattr(legacy, name, float(getattr(los, name)[0]))
         legacy.distribute_beamlets(9, "simple")
         np.testing.assert_allclose(legacy.beamlet_origin_z, los.beamlet_origin_z)
