@@ -4,6 +4,7 @@ from typing import Any
 from typing import cast
 from typing import Tuple
 from typing import Union
+import warnings
 
 import matplotlib.pylab as plt
 import numpy as np
@@ -375,14 +376,17 @@ class LineOfSightTransform(CoordinateTransform):
         # for all channels and rescaled to each channel's spot below (also valid
         # for zero-sized spots)
         if beamlets_method == "adaptive":
-            # The beamlet grid is shared by all channels, so their spots must have
-            # the same aspect ratio
+            # The beamlet grid is shared by all channels and sized on channel 0:
+            # every channel gets the same number of beamlets, each rescaled to its
+            # own spot, but their boxes are only square for channel 0's ratio
             if not np.allclose(
                 spot_width * spot_height[0], spot_height * spot_width[0]
             ):
-                raise ValueError(
-                    "'adaptive' beamlets need the same spot_width / spot_height "
-                    "ratio for all channels"
+                warnings.warn(
+                    "'adaptive' beamlets: spot_width / spot_height differs between "
+                    "channels; the beamlet grid is sized on channel 0 and rescaled "
+                    "to each channel's spot",
+                    stacklevel=2,
                 )
             n_beamlets_x, n_beamlets_y = self.define_beamlets_adaptive(
                 _n_beamlets_x, _n_beamlets_y, spot_width[0], spot_height[0]

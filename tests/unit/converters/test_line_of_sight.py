@@ -220,15 +220,19 @@ class TestPerChannelSpot:
             np.ptp(los.beamlet_origin_z, axis=1), [0, 0.01, 0.01]
         )
 
-    def test_adaptive_with_different_aspect_ratios_raises(self):
-        with pytest.raises(ValueError):
-            _three_channel_los(
+    def test_adaptive_with_different_aspect_ratios_warns(self):
+        with pytest.warns(UserWarning, match="adaptive"):
+            los = _three_channel_los(
                 spot_width=[0.01, 0.02, 0.01],
                 spot_height=0.01,
-                spot_shape="rectangular",
+                spot_shape="round",
                 beamlets_method="adaptive",
                 n_beamlets=9,
             )
+        # Same beamlets for every channel, each rescaled to its own spot
+        assert los.beamlet_origin_z.shape == (3, los.n_beamlets)
+        assert np.isfinite(los.beamlet_direction_x).all()
+        assert los.weightings.sum() == los.n_beamlets
 
     def test_objects_pickled_with_scalar_spot(self):
         los = _three_channel_los(
