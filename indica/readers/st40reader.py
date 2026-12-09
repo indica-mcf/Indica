@@ -128,9 +128,9 @@ class ST40Reader(DataReader):
         database_results: dict,
     ) -> Tuple[Dict[str, Any], CoordinateTransform]:
         # Add boundary index
-        if "rbnd" in database_results:
+        if "R_boundary" in database_results:
             database_results["index"] = np.arange(
-                np.size(database_results["rbnd"][0, :])
+                np.size(database_results["R_boundary"][0, :])
             )
 
         # Re-shape psi matrix
@@ -242,9 +242,9 @@ class ST40Reader(DataReader):
         # TODO: Merge TRANSP/ASTRA/METIS readers once database structure sorted
         transform: CoordinateTransform = None
 
-        if "rbnd" in database_results:
+        if "R_boundary" in database_results:
             database_results["index"] = np.arange(
-                np.size(database_results["rbnd"][0, :])
+                np.size(database_results["R_boundary"][0, :])
             )
 
         if "psi" in database_results:
@@ -281,9 +281,9 @@ class ST40Reader(DataReader):
 
         database_results["rhot"] = database_results["rhot"][0, :]
 
-        if "rbnd" in database_results:
+        if "R_boundary" in database_results:
             database_results["index"] = np.arange(
-                np.size(database_results["rbnd"][0, :])
+                np.size(database_results["R_boundary"][0, :])
             )
 
         if "psi" in database_results:
@@ -317,9 +317,9 @@ class ST40Reader(DataReader):
 
         database_results["rhot"] = database_results["rhot"][0, :]
 
-        if "rbnd" in database_results:
+        if "R_boundary" in database_results:
             database_results["index"] = np.arange(
-                np.size(database_results["rbnd"][0, :])
+                np.size(database_results["R_boundary"][0, :])
             )
 
         if "psi" in database_results:
