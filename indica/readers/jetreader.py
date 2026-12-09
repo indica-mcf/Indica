@@ -62,8 +62,8 @@ class JETReader(DataReader):
         self,
         data: dict,
     ) -> Tuple[Dict[str, Any], CoordinateTransform]:
-        data["t"] = data["rbnd_dimensions"][0]
-        data["index"] = data["rbnd_dimensions"][1]
+        data["t"] = data["R_boundary_dimensions"][0]
+        data["index"] = data["R_boundary_dimensions"][1]
         data["psi_norm"] = data["f_dimensions"][1]
         uid = data["uid"]
         instrument = data["instrument"]
@@ -571,10 +571,10 @@ def _get_abst_fits(
     reader: JETReader,
 ) -> DataArray:
     """"""
-    abft = int(reader.reader_utils.get_signal(uid, "abst", "abft", revision)[0])
-    absq = int(reader.reader_utils.get_signal(uid, "abft", "absq", abft)[0])
-    shif = float(reader.reader_utils.get_signal(uid, "aiba", "shif", absq)[0])
-    shir = float(reader.reader_utils.get_signal(uid, "aiba", "shir", absq)[0])
+    abft = int(reader.reader_utils.get_signal(uid, "abst", "abft", revision)[0][0])
+    absq = int(reader.reader_utils.get_signal(uid, "abft", "absq", abft)[0][0])
+    shif = float(reader.reader_utils.get_signal(uid, "aiba", "shif", absq)[0][0])
+    shir = float(reader.reader_utils.get_signal(uid, "aiba", "shir", absq)[0][0])
     psif = (
         np.delete(
             reader.reader_utils.get_signal(uid, instrument, "psif", 0)[0][0],
@@ -614,8 +614,8 @@ def _get_abst_fits(
         ),
     )
     t = reader.reader_utils.get_signal_dims(uid, "abst", "nefe", revision)[0][0]
-    zmag = reader.get(eftp_uid, eftp_instrument.lower(), eftp_revision)["zmag"]
-    z = xr.ones_like(R) * float(zmag.sel(t=t, method="nearest", drop=True))
+    zmag = reader.get(eftp_uid, eftp_instrument.lower(), eftp_revision)["z_mag"]
+    z = xr.ones_like(R) * zmag.sel(t=t, method="nearest", drop=True).values
     ne = reader.reader_utils.get_signal(uid, "abst", "nefe", revision)[0]
     te = reader.reader_utils.get_signal(uid, "abst", "tefe", revision)[0]
     return R.data, z.data, t, (ne * 1e19), (te * 1e3)
