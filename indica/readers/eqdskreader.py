@@ -37,7 +37,7 @@ class EQDSKReader:
         )
         r_inboard = (
             r_psin.where((r_psin < gf.rmaxis), drop=True)
-            .drop_duplicates("psin", keep="last")
+            .drop_duplicates("psi_norm", keep="last")
             .interp(psi_norm=psi_norm)
         )
         fpol = DataArray(gf.fpol, coords={"psi_norm": psi_norm}, dims=("psi_norm",))
