@@ -116,7 +116,7 @@ def plot_gpr_fit(
 
 
 def post_process_ts(binned_data, equilibrium, quant, pulse, split=""):
-    rmag = binned_data["efit"]["rmag"]
+    rmag = binned_data["gsfit"]["R_mag"]
     data = binned_data["ts"][quant]
     data["pulse"] = pulse
     data["quantity"] = quant
@@ -252,7 +252,7 @@ if __name__ == "__main__":
     st40(
         instruments=[
             "ts",
-            "efit",
+            "gsfit",
         ],
         R_shift=xr.full_like(st40.equilibrium.t, 0.02),
     )

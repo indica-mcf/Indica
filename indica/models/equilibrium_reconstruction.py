@@ -20,7 +20,7 @@ class EquilibriumReconstruction(AbstractDiagnostic):
         self.bckc = {}
         bckc = {
             "t": self.t,
-            "wp": self.wp,
+            "energy_mhd": self.energy_mhd,
         }
         self.bckc = build_dataarrays(bckc, self.quantities, transform=self.transform)
 
@@ -39,6 +39,6 @@ class EquilibriumReconstruction(AbstractDiagnostic):
         check_time_present(t, self.plasma.wp.t)
 
         self.t = t
-        self.wp = self.plasma.wp.sel(t=t)
+        self.energy_mhd = self.plasma.wp.sel(t=t)
         self._build_bckc_dictionary()
         return self.bckc

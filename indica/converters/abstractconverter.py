@@ -415,8 +415,10 @@ class CoordinateTransform(ABC):
         if hasattr(self, "equilibrium"):
             angles = np.linspace(0.0, 2 * np.pi, npts)
             rhop_equil = self.equilibrium.rhop.sel(t=t, method="nearest")
-            R_hfs = self.equilibrium.rmji.sel(t=t, rhop=1, method="nearest").values
-            R_lfs = self.equilibrium.rmjo.sel(t=t, rhop=1, method="nearest").values
+            R_hfs = self.equilibrium.R_inboard.sel(t=t, rhop=1, method="nearest").values
+            R_lfs = self.equilibrium.R_outboard.sel(
+                t=t, rhop=1, method="nearest"
+            ).values
             x_plasma_inner = R_hfs * np.cos(angles)
             x_plasma_outer = R_lfs * np.cos(angles)
             y_plasma_inner = R_hfs * np.sin(angles)
@@ -494,10 +496,10 @@ class CoordinateTransform(ABC):
             if t is None:
                 t = np.float64(np.mean(self.equilibrium.rhop.t))
             equil_bounds, angles, rhop_equil = self.get_equilibrium_boundaries(t)
-            x_ax = self.equilibrium.rmag.sel(t=t, method="nearest").values * np.cos(
+            x_ax = self.equilibrium.R_mag.sel(t=t, method="nearest").values * np.cos(
                 angles
             )
-            y_ax = self.equilibrium.rmag.sel(t=t, method="nearest").values * np.sin(
+            y_ax = self.equilibrium.R_mag.sel(t=t, method="nearest").values * np.sin(
                 angles
             )
 

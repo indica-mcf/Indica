@@ -151,7 +151,7 @@ def tomo_asymmetry(
                     **kwargs_bckc,
                 )
             else:
-                rmag = PLASMA.equilibrium.rmag.sel(t=t, method="nearest")
+                rmag = PLASMA.equilibrium.R_mag.sel(t=t, method="nearest")
                 rho_lfs = (
                     PLASMA.equilibrium.rhop.sel(t=t, method="nearest")
                     .sel(z=0, method="nearest")

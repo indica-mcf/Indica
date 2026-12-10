@@ -1,6 +1,7 @@
 from typing import Callable
 
 import numpy as np
+import pytest
 
 from indica.defaults.generate_defaults import default_atomic_data
 from indica.defaults.load_defaults import load_default_objects
@@ -15,6 +16,7 @@ from indica.models.passive_spectrometer import PassiveSpectrometer
 from indica.models.passive_spectrometer import read_adf15s
 
 
+@pytest.mark.network
 class TestModels:
     """Test that the model calls run without error"""
 
@@ -35,7 +37,7 @@ class TestModels:
         _model = model(instrument, *args, **kwargs)
         if instrument in self.transforms.keys():
             transform = self.transforms[instrument]
-            if hasattr(transform, "set_equilibrium") and instrument != "efit":
+            if hasattr(transform, "set_equilibrium") and instrument != "gsfit":
                 transform.set_equilibrium(self.equilibrium)
             _model.set_transform(transform)
         _model.set_plasma(self.plasma)
@@ -54,7 +56,7 @@ class TestModels:
         self.run_model("cxff_pi", ChargeExchangeSpectrometer)
 
     def test_equilibrium(self):
-        self.run_model("efit", EquilibriumReconstruction)
+        self.run_model("gsfit", EquilibriumReconstruction)
 
     def test_bolometer(self):
 

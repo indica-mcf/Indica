@@ -1040,8 +1040,8 @@ def test_impact():
     from indica import Equilibrium
 
     st40 = ST40Reader(13133, 0, 10)
-    data = st40(["pi", "efit", "sxrc_rz1"])
-    equil = Equilibrium(data["efit"])
+    data = st40(["pi", "gsfit", "sxrc_rz1"])
+    equil = Equilibrium(data["gsfit"])
     # transform = data["pi"]["spectra"].transform
     transform = data["sxrc_rz1"]["brightness"].transform
     transform.set_equilibrium(equil)

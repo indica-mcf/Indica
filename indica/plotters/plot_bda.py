@@ -295,7 +295,7 @@ def plot_bda(
                 figheader,
                 filetype=filetype,
             )
-        key = "EFIT.WP"
+        key = "GSFIT.ENERGY_MHD"
         if key in model_data.keys():
             violinplot(
                 model_data[key].sel(t=t),

@@ -206,7 +206,7 @@ class Plasma:
             data1d_time, "fast_ion_stored_energy", coords1d_time, make_copy=True
         )
         self._wp = format_dataarray(
-            data1d_time, "stored_energy", coords1d_time, make_copy=True
+            data1d_time, "total_stored_energy", coords1d_time, make_copy=True
         )
         self._zeff = format_dataarray(
             data3d, "effective_charge", coords3d, make_copy=True
@@ -610,24 +610,24 @@ class Plasma:
         return self.equilibrium.area.interp(rhop=self.rhop, t=self.t)
 
     @property
-    def rmjo(self):
-        return self.equilibrium.rmjo.interp(rhop=self.rhop, t=self.t)
+    def R_outboard(self):
+        return self.equilibrium.R_outboard.interp(rhop=self.rhop, t=self.t)
 
     @property
-    def rmji(self):
-        return self.equilibrium.rmji.interp(rhop=self.rhop, t=self.t)
+    def R_inboard(self):
+        return self.equilibrium.R_inboard.interp(rhop=self.rhop, t=self.t)
 
     @property
-    def rmag(self):
-        return self.equilibrium.rmag.interp(t=self.t)
+    def R_mag(self):
+        return self.equilibrium.R_mag.interp(t=self.t)
 
     @property
-    def zmag(self):
-        return self.equilibrium.zmag.interp(t=self.t)
+    def z_mag(self):
+        return self.equilibrium.z_mag.interp(t=self.t)
 
     @property
-    def rmin(self):
-        return (self.rmjo - self.rmji) / 2.0
+    def r_min(self):
+        return (self.R_outboard - self.R_inboard) / 2.0
 
     def set_impurity_concentration(
         self,
