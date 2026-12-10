@@ -238,7 +238,8 @@ class LineOfSightTransform(CoordinateTransform):
         t: LabeledArray,
     ) -> np.ndarray:
         """
-        Calculate the physical distances between points along x2.
+        Calculate the physical distance from the start point to each
+        point along x2.
         """
         x = self.x_start[x1] + (self.x_end[x1] - self.x_start[x1]) * x2
         y = self.y_start[x1] + (self.y_end[x1] - self.y_start[x1]) * x2
