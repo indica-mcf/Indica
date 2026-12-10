@@ -84,7 +84,7 @@ AuroraConfig = dict(
         "steps_per_cycle": np.array([1, 1]),
         "times": np.array(
             [
-                -0.1,
+                0.02,
                 1.0,
             ]
         ),
