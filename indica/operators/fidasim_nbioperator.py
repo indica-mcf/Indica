@@ -847,12 +847,12 @@ def create_grids(
         "shape": shape,
         "src": 100 * np.array(transform.origin[0]),
         "axis": axis,
-        "widy": 100 * transform.spot_width,
-        "widz": 100 * transform.spot_height,
+        "widy": 100 * float(np.atleast_1d(transform.spot_width)[0]),
+        "widz": 100 * float(np.atleast_1d(transform.spot_height)[0]),
         "divy": transform.div_width,
         "divz": transform.div_height,
-        "focy": 100.0 * transform.focal_length,
-        "focz": 100.0 * transform.focal_length,
+        "focy": 100.0 * float(np.atleast_1d(transform.focal_length)[0]),
+        "focz": 100.0 * float(np.atleast_1d(transform.focal_length)[0]),
         "naperture": 0,  # Default for now
     }
 
