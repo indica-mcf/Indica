@@ -386,7 +386,7 @@ def aurora_run(element: str = "ar", plot: bool = False):
     V_z = PLASMA.convection_coefficient
     operator = FractionalAbundanceAurora(
         element=element,
-        aurora_config=AuroraConfig,
+        config=AuroraConfig,
         equilibrium=EQUILIBRIUM,
     )
     fz_t = operator(

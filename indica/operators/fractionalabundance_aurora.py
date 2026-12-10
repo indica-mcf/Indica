@@ -33,8 +33,8 @@ class FractionalAbundanceAurora(FractionalAbundance):
         Ne: DataArray,
         Nn: DataArray,
     ):
-        assert self.aurora_config
-        kp = self.aurora_config["kin_profs"]
+        assert self.config
+        kp = self.config["kin_profs"]
         kp["Te"]["rhop"] = Te.rhop.values
         kp["ne"]["rhop"] = Ne.rhop.values
         kp["n0"]["rhop"] = Nn.rhop.values
@@ -88,15 +88,15 @@ class FractionalAbundanceAurora(FractionalAbundance):
         self.V_z = V_z
         for key in ["acd", "scd", "ccd"]:
             _adas_file = getattr(self, f"{key}_file")
-            self.aurora_config[key] = _adas_file
-        self.aurora_config["imp"] = self.element.lower().title()
-        self.aurora_config["main_element"] = self.main_ion.lower().title()
+            self.config[key] = _adas_file
+        self.config["imp"] = self.element.lower().title()
+        self.config["main_element"] = self.main_ion.lower().title()
 
-        if np.all(self.Nn.values == 0) and self.aurora_config["cxr_flag"]:
+        if np.all(self.Nn.values == 0) and self.config["cxr_flag"]:
             raise ValueError("Nn is zero but cxr_flag is True.")
 
         if np.any(self.Nn.values != 0):
-            if not self.aurora_config["cxr_flag"]:
+            if not self.config["cxr_flag"]:
                 warnings.warn(
                     "Nn is non-zero but cxr_flag is False,"
                     "charge exchange will not be included."
@@ -119,17 +119,13 @@ class FractionalAbundanceAurora(FractionalAbundance):
         for t_idx, time in enumerate(times):
             # Set time and equilibrium
             if t_idx == 0:  # burn in time to reach steady state before time evolution
-                self.aurora_config["timing"]["times"] = np.array([-0.1, time])
+                self.config["timing"]["times"] = np.array([-0.1, time])
             else:
-                self.aurora_config["timing"]["times"] = np.array(
-                    [times[t_idx - 1], time]
-                )
+                self.config["timing"]["times"] = np.array([times[t_idx - 1], time])
             self._set_geqdsk(time)
 
             # Prepare
-            self.asim = aurora.aurora_sim(
-                namelist=self.aurora_config, geqdsk=self.geqdsk
-            )
+            self.asim = aurora.aurora_sim(namelist=self.config, geqdsk=self.geqdsk)
             _D_z, _V_z = self._set_transport_profiles(self.D_z, self.V_z)
             if t_idx != 0:
                 # use previous results as initial conditions for next time step
@@ -155,6 +151,7 @@ class FractionalAbundanceAurora(FractionalAbundance):
             )
             Nq.append(_Nq.interp(rhop=self.Te.rhop))
         Nq = xr.concat(Nq, pd.Index(times, name="t"))
+        self.Nq = Nq
         self.F_z_t = Nq / Nq.sum("ion_charge")
         self.ion_charge = np.arange(self.asim.Z_imp + 1)
         self.spatial_coord = self.Te.rhop
@@ -187,7 +184,7 @@ class FractionalAbundanceAurora(FractionalAbundance):
         acd_year=None,
         ccd_year=None,
         main_ion: str = "d",
-        aurora_config: dict = AuroraConfig,
+        config: dict = AuroraConfig,
         equilibrium: Equilibrium = None,
     ):
         super().__init__(
@@ -196,7 +193,7 @@ class FractionalAbundanceAurora(FractionalAbundance):
             acd_year,
             ccd_year,
             main_ion=main_ion,
-            aurora_config=aurora_config,
+            config=config,
             equilibrium=equilibrium,
         )
 

@@ -692,7 +692,7 @@ class Plasma:
                 fract_abu[impurity] = FractionalAbundanceAurora(
                     element=impurity,
                     main_ion=self.main_ion,
-                    aurora_config=AuroraConfig,
+                    config=AuroraConfig,
                     equilibrium=self.equilibrium,
                 )
             fract_abu[self.main_ion] = FractionalAbundanceAdas(element=self.main_ion)

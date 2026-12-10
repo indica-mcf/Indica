@@ -307,7 +307,7 @@ class TestFractionalAbundanceAurora:
         self.operator = FractionalAbundanceAurora(
             element=ELEMENT,
             main_ion=MAIN_ION,
-            aurora_config=self.config,
+            config=self.config,
             equilibrium=EQUILIBRIUM,
         )
 
