@@ -24,8 +24,8 @@ i.e. the SOL width set by the cross-field diffusion D_LCFS during the parallel
 residence time tau_SOL, with L the connection length and M the SOL Mach number.
 This boundary condition is identical for all ion stages. A fraction R (recycling)
 of the particles leaving the last grid point re-enters the plasma as neutrals,
-while the rest is lost. Neutral impurities (external source and recycled particles) enter at
-the last grid point and act as source of the singly ionised stage (section 1.5).
+while the rest is lost. Neutral impurities (external source & recycled particles) enter
+at the last grid point and act as source of the singly ionised stage (section 1.5).
 Beyond the last grid point the density of all ion stages is reconstructed as
 n_edge exp(-(r - r_edge) / lambda), for output only.
 
@@ -211,11 +211,11 @@ class FractionalAbundanceTransport(FractionalAbundance):
         """Volume-equivalent minor radius r = sqrt(V / (2 pi^2 R_axis)) (eq. 1.8)."""
         eq = self.equilibrium
         _time = np.clip(time, eq.t.min().values, eq.t.max().values)
-        vjac = eq.vjac.interp(t=_time)
-        rmag = float(eq.rmag.interp(t=_time))
+        vjac = eq.dvol_dpsi_n.interp(t=_time)
+        R_mag = float(eq.R_mag.interp(t=_time))
         rhop = vjac.rhop.values
         volume = cumulative_trapezoid(vjac.values, rhop**2, initial=0)
-        r = np.sqrt(np.clip(volume, 0, None) / (2 * np.pi**2 * rmag))
+        r = np.sqrt(np.clip(volume, 0, None) / (2 * np.pi**2 * R_mag))
         return rhop, r
 
     def _build_grid(self, time: float) -> dict:
@@ -232,9 +232,9 @@ class FractionalAbundanceTransport(FractionalAbundance):
         dr_edge = cfg["dr_1"]
 
         def rho_of_r(r):
-            return r / dr_centre + r_edge / (k + 1) * (
-                1 / dr_edge - 1 / dr_centre
-            ) * (r / r_edge) ** (k + 1)
+            return r / dr_centre + r_edge / (k + 1) * (1 / dr_edge - 1 / dr_centre) * (
+                r / r_edge
+            ) ** (k + 1)
 
         rho_edge = rho_of_r(r_edge)
         n_intervals = int(np.ceil(rho_edge))
@@ -263,7 +263,7 @@ class FractionalAbundanceTransport(FractionalAbundance):
             p=rho_p / (2 * drho),
             q=rho_pp / (2 * drho),
             rmag=float(
-                self.equilibrium.rmag.interp(
+                self.equilibrium.R_mag.interp(
                     t=np.clip(
                         time,
                         self.equilibrium.t.min().values,
@@ -275,7 +275,9 @@ class FractionalAbundanceTransport(FractionalAbundance):
 
     # --------------------------------------------------------------- profiles
     @staticmethod
-    def _remap_to_grid(n_ions: np.ndarray, grid_old: dict, grid_new: dict) -> np.ndarray:
+    def _remap_to_grid(
+        n_ions: np.ndarray, grid_old: dict, grid_new: dict
+    ) -> np.ndarray:
         """
         Carry the ion densities over to the grid of a new equilibrium conserving
         the number of particles of each ion stage. Particles are mapped with the
@@ -396,12 +398,16 @@ class FractionalAbundanceTransport(FractionalAbundance):
         r = grid["r"]
         r_source = grid["r_edge"]
         v0 = np.sqrt(
-            2 * self.config["imp_source_energy_eV"] * ELEMENTARY_CHARGE
+            2
+            * self.config["imp_source_energy_eV"]
+            * ELEMENTARY_CHARGE
             / self.impurity_mass
         )
 
         ionisation_rate = S0 / v0
-        integral = cumulative_trapezoid(ionisation_rate[::-1], -r[::-1], initial=0)[::-1]
+        integral = cumulative_trapezoid(ionisation_rate[::-1], -r[::-1], initial=0)[
+            ::-1
+        ]
         _r = np.clip(r, r[1], None)
         shape = (r_source / _r) * np.exp(-integral)
         Q = shape * S0
