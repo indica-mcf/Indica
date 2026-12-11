@@ -94,8 +94,6 @@ class ST40Reader(DataReader):
         self,
         database_results: dict,
     ) -> Tuple[Dict[str, Any], CoordinateTransform]:
-        # Selecting used channels only
-
         _spectra = np.nansum(database_results["spectra"], axis=2)
         _spectra = np.nansum(_spectra, axis=0)
         _channel = np.arange(_spectra.size)
