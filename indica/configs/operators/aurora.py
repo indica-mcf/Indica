@@ -12,7 +12,7 @@ AuroraConfig = dict(
     acd=None,
     scd=None,
     ccd=None,
-    cxr_flag=False,
+    cxr_flag=True,
     nbi_cxr_flag=False,
     source_type="const",
     source_rate=1e20,
@@ -84,7 +84,7 @@ AuroraConfig = dict(
         "steps_per_cycle": np.array([1, 1]),
         "times": np.array(
             [
-                -0.1,
+                0.02,
                 1.0,
             ]
         ),

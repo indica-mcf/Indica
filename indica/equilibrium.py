@@ -73,7 +73,7 @@ class Equilibrium:
                     .drop_vars("psi_norm"),
                 )
 
-        # Calculate volume and area if ajac and vjac are given
+        # Calculate volume and area if darea_dpsi_n and dvol_dpsi_n are given
         if not hasattr(self, "volume") and hasattr(self, "dvol_dpsi_n"):
             dpsin = self.psi_norm[1] - self.psi_norm[0]
             self.volume = (self.dvol_dpsi_n * dpsin).cumsum("rhop")
@@ -571,6 +571,24 @@ class Equilibrium:
     ) -> str:
 
         t_idx = np.argmin(np.abs(self.t.values - t_point))
+
+        # geqdsk requires the 1D profiles to have as many points as the R grid:
+        # resample psi on an R grid with the same length as psi_N
+        nx = self.f.rhop.size
+        R_geqdsk = np.linspace(self.psi.R.min().values, self.psi.R.max().values, nx)
+        psi = self.psi[t_idx].interp(R=R_geqdsk)
+
+        # Boundary arrays are NaN-padded to a common length: resample the valid
+        # points of the selected time on the full boundary index length
+        R_bnd = self.R_boundary[t_idx].values
+        z_bnd = self.z_boundary[t_idx].values
+        valid = np.isfinite(R_bnd) & np.isfinite(z_bnd)
+        n_bnd = R_bnd.size
+        index_valid = np.linspace(0, 1, int(valid.sum()))
+        index_geqdsk = np.linspace(0, 1, n_bnd)
+        R_bnd = np.interp(index_geqdsk, index_valid, R_bnd[valid])
+        z_bnd = np.interp(index_geqdsk, index_valid, z_bnd[valid])
+
         geqdsk_inputs = dict(
             comment="equilibrium default",
             shot=-1,
@@ -597,19 +615,11 @@ class Equilibrium:
             simagx=self.psi_axis[t_idx].values,
             sibdry=self.psi_boundary[t_idx].values,
             cpasma=self.Ip[t_idx].values,
-            nx=self.psi.R.shape[0],
-            ny=self.psi.z.shape[0],
-            psi=self.psi[
-                t_idx,
-            ]
-            .transpose("R", "z")
-            .values,  # Must be shape (nr, nz) for freeqdsk
-            rbdry=self.R_boundary[
-                t_idx,
-            ].values,
-            zbdry=self.z_boundary[
-                t_idx,
-            ].values,
+            nx=nx,
+            ny=psi.z.shape[0],
+            psi=psi.transpose("R", "z").values,  # Must be shape (nr, nz) for freeqdsk
+            rbdry=R_bnd,
+            zbdry=z_bnd,
         )
         geqdsk_data_dict = GeqdskDataDict(geqdsk_inputs)
 
