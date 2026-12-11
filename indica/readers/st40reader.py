@@ -99,24 +99,8 @@ class ST40Reader(DataReader):
         _spectra = np.nansum(database_results["spectra"], axis=2)
         _spectra = np.nansum(_spectra, axis=0)
         _channel = np.arange(_spectra.size)
-        has_data = np.where(
-            np.isfinite(_spectra) * (_spectra > 0) * (_channel > 19) * (_channel < 27)
-        )[0]
+        database_results["channel"] = _channel
 
-        database_results["channel_label"] = has_data
-        database_results["channel"] = np.arange(has_data.size)
-        database_results["spectra"] = database_results["spectra"][:, has_data, :]
-        database_results["spectra_error"] = database_results["spectra_error"][
-            :, has_data, :
-        ]
-        database_results["spectra_raw"] = database_results["spectra_raw"][
-            :, has_data, :
-        ]
-        database_results["spectra_raw_error"] = database_results["spectra_raw_error"][
-            :, has_data, :
-        ]
-        database_results["location"] = database_results["location"][has_data, :]
-        database_results["direction"] = database_results["direction"][has_data, :]
         if len(np.shape(database_results["wavelength"])) > 1:
             database_results["wavelength"] = database_results["wavelength"][0, :]
 
