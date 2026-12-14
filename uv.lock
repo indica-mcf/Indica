@@ -538,7 +538,7 @@ wheels = [
 
 [[package]]
 name = "indica"
-version = "0.1.26"
+version = "0.2"
 source = { editable = "." }
 dependencies = [
     { name = "bottleneck" },
