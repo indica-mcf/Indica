@@ -14,7 +14,7 @@ from indica.utilities import format_dataarray
 from indica.utilities import get_element_info
 
 DEFAULT_PATH = Path("")
-ELEMENTS = ["D", "C", "Ar", "Ne"]
+ELEMENTS = ["D", "C", "Li", "Ar", "Ne", "Mo"]
 
 
 class SOLPSReader:
@@ -44,12 +44,10 @@ class SOLPSReader:
         path = Path(path)
         if path == DEFAULT_PATH:
             self.path = Path.home() / CACHE_DIR / "solps" / f"{pulse}_{int(t*1.e3)}"
-            self.pulse = pulse
-            self.t = t
         else:
             self.path = path
-            self.pulse = 0
-            self.t = 0.0
+        self.pulse = pulse
+        self.t = t
 
     def _read_solps_txt(self) -> Dict[str, np.array]:
         """
@@ -66,8 +64,11 @@ class SOLPSReader:
             filepath = self.path / _file
             with filepath.open("r") as f:
                 tmp = f.readline()
-                while "r array" not in tmp:
+                while tmp and "r array" not in tmp:
                     tmp = f.readline()
+                if not tmp:
+                    # Not a 2D (R, z) map, e.g. the 1D *_outermidplane.txt profiles
+                    continue
                 _str = f.readline()
                 _R = np.array(_str.strip().split()).astype(float)
 
@@ -139,7 +140,10 @@ class SOLPSReader:
                 database_results[f"n{elem}"] = np.full_like(
                     database_results[f"n{elem}0"], 0.0
                 )
-                ion_charge = np.arange(_z + 1)
+                # Only the charge states tracked by SOLPS (e.g. Mo0-Mo5 for Mo)
+                ion_charge = np.array(
+                    [q for q in range(_z + 1) if f"n{elem}{q}" in database_results]
+                )
                 for q in ion_charge:
                     _tmp = database_results[f"n{elem}{q}"]
                     _fz.append(_tmp)

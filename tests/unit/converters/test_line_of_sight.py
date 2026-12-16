@@ -1,6 +1,7 @@
 """Tests for line-of-sight coordinate transforms."""
 
 from copy import deepcopy
+import pickle
 
 import numpy as np
 import pytest
@@ -145,3 +146,106 @@ class TestHelike:
             pytest.approx(np.mean((los_int_1d - los_int_2d) / los_int_1d), abs=1.0e-2)
             == 0
         )
+
+
+def _three_channel_los(**kwargs):
+    return line_of_sight.LineOfSightTransform(
+        origin_x=np.array([1.0, 1.0, 1.0]),
+        origin_y=np.zeros(3),
+        origin_z=np.zeros(3),
+        direction_x=np.array([-0.8, -0.8, -0.8]),
+        direction_y=np.array([0.4, 0.1, 0.0]),
+        direction_z=np.zeros(3),
+        name="test",
+        machine_dimensions=((0.15, 0.85), (-0.75, 0.75)),
+        **kwargs,
+    )
+
+
+class TestPerChannelSpot:
+    def test_scalar_spot_applies_to_all_channels(self):
+        los = _three_channel_los(
+            spot_width=0.01,
+            spot_height=0.01,
+            spot_shape="square",
+            focal_length=-0.5,
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        np.testing.assert_allclose(los.spot_width, [0.01, 0.01, 0.01])
+        np.testing.assert_allclose(los.focal_length, [-0.5, -0.5, -0.5])
+
+    def test_per_channel_spot_size(self):
+        los = _three_channel_los(
+            spot_width=[0.01, 0.02, 0.04],
+            spot_height=[0.01, 0.02, 0.04],
+            spot_shape="square",
+            focal_length=[-0.5, -0.4, -0.3],
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        extent = np.ptp(los.beamlet_origin_z, axis=1)
+        np.testing.assert_allclose(extent, [0.01, 0.02, 0.04])
+
+    def test_wrong_number_of_values_raises(self):
+        with pytest.raises(ValueError):
+            _three_channel_los(
+                spot_width=[0.01, 0.02],
+                spot_height=0.01,
+                spot_shape="square",
+                beamlets_method="simple",
+                n_beamlets=9,
+            )
+
+    def test_zero_spot_with_several_beamlets_has_no_nan(self):
+        los = _three_channel_los(
+            spot_width=0.0,
+            spot_height=0.0,
+            spot_shape="square",
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        assert np.isfinite(los.beamlet_origin_z).all()
+        assert np.isfinite(los.beamlet_direction_x).all()
+
+    def test_zero_first_channel_does_not_shrink_the_others(self):
+        los = _three_channel_los(
+            spot_width=[0.0, 0.01, 0.01],
+            spot_height=[0.0, 0.01, 0.01],
+            spot_shape="square",
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        np.testing.assert_allclose(
+            np.ptp(los.beamlet_origin_z, axis=1), [0, 0.01, 0.01]
+        )
+
+    def test_adaptive_with_different_aspect_ratios_warns(self):
+        with pytest.warns(UserWarning, match="adaptive"):
+            los = _three_channel_los(
+                spot_width=[0.01, 0.02, 0.01],
+                spot_height=0.01,
+                spot_shape="round",
+                beamlets_method="adaptive",
+                n_beamlets=9,
+            )
+        # Same beamlets for every channel, each rescaled to its own spot
+        assert los.beamlet_origin_z.shape == (3, los.n_beamlets)
+        assert np.isfinite(los.beamlet_direction_x).all()
+        assert los.weightings.sum() == los.n_beamlets
+
+    def test_objects_pickled_with_scalar_spot(self):
+        los = _three_channel_los(
+            spot_width=0.01,
+            spot_height=0.01,
+            spot_shape="square",
+            focal_length=-0.5,
+            beamlets_method="simple",
+            n_beamlets=9,
+        )
+        legacy = pickle.loads(pickle.dumps(los))
+        # Transforms pickled before spots were per channel stored scalars
+        for name in ("spot_width", "spot_height", "focal_length"):
+            setattr(legacy, name, float(getattr(los, name)[0]))
+        legacy.distribute_beamlets(9, "simple")
+        np.testing.assert_allclose(legacy.beamlet_origin_z, los.beamlet_origin_z)

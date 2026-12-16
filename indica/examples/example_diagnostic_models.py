@@ -4,6 +4,7 @@ import matplotlib.pylab as plt
 import numpy as np
 
 from indica import Equilibrium
+from indica.converters import LineOfSightTransform
 from indica.defaults.generate_defaults import default_atomic_data
 from indica.defaults.load_defaults import load_default_objects
 from indica.models import BremsstrahlungDiode
@@ -160,17 +161,29 @@ def example_pinhole_camera_2d(
     equilibrium = Equilibrium(equilibrium_data)
 
     transforms = load_default_objects(machine, "geometry")
-    transform = transforms[instrument]
-    transform.set_equilibrium(equilibrium)
+    default_transform = transforms[instrument]
 
-    n_beamlets = 10
-    transform.focal_length = 0.03
-    transform.spot_width = 0.008  # meter
-    transform.spot_height = 0.005  # meter
-    transform.spot_shape = "rectangular"
-    transform.beamlets_method = "adaptive"
-    transform.distribute_beamlets(n_beamlets, transform.beamlets_method)
-    transform.set_dl(transform.dl)
+    # Spot and beamlets are set at construction: same LOS as the default
+    # geometry, with a finite rectangular spot
+    transform = LineOfSightTransform(
+        default_transform.origin_x,
+        default_transform.origin_y,
+        default_transform.origin_z,
+        default_transform.direction_x,
+        default_transform.direction_y,
+        default_transform.direction_z,
+        name=default_transform.instrument_name,
+        machine_dimensions=default_transform._machine_dims,
+        dl=default_transform.dl,
+        passes=default_transform.passes,
+        beamlets_method="adaptive",
+        n_beamlets=10,
+        spot_width=0.008,  # meter
+        spot_height=0.005,  # meter
+        spot_shape="rectangular",
+        focal_length=0.03,
+    )
+    transform.set_equilibrium(equilibrium)
 
     _, power_loss = default_atomic_data(data["nion"].element.values)
 
