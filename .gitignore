@@ -2,9 +2,11 @@ doc/_build
 *~
 *.pyc
 *.ipynb
-venv/
+venv*/
 .hypothesis/
 .coverage
+.envrc
+act/
 indica.egg-info/
 dist/
 htmlcov/
@@ -18,5 +20,6 @@ indica/git_version
 *.png
 *.prof
 *.lprof
+*.sh
 .ropeproject/
 .venv

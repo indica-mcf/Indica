@@ -40,6 +40,22 @@ READER_QUANTITIES: Dict[str, Dict[str, Tuple[str, list]]] = {
         "spectra_raw": ("spectra_raw", ["t", "channel", "wavelength"]),
         "spectra": ("spectra", ["t", "channel", "wavelength"]),
     },
+    "beam_spectrometer": {
+        "t": ("t", []),
+        "channel": ("channel", []),
+        "location": ("location", []),
+        "direction": ("direction", []),
+        "index": ("index", []),
+        "kernel_index": ("kernel_index", []),
+        "wavelength": ("wavelength", ["channel", "index"]),
+        "instrument_function": (
+            "spectrometer_instrument_function",
+            ["channel", "kernel_index"],
+        ),
+        "spectra_raw": ("spectra_raw", ["t", "channel", "index"]),
+        "spectra": ("spectra", ["t", "channel", "wavelength"]),
+        "sensitivity": ("brightness_sensitivity", ["channel", "index"]),
+    },
     "charge_exchange": {
         "t": ("t", ["t"]),
         "channel": ("channel", []),
